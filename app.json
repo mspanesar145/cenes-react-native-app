@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Cenes",
+    "slug": "cenes-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "scheme": "cenes",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.cenes.mobile",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.READ_CONTACTS",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "googleServicesFile": "./google-services.json"
+    },
+    "ios": {
+      "bundleIdentifier": "com.cenes.mobile",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSContactsUsageDescription": "Cenes uses your contacts to find people you know. Contact names stay on your device."
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      "expo-localization",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Allow Cenes to find people you know in your contacts."
+        }
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging"
+    ]
+  }
+}
