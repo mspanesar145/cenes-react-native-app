@@ -1,3 +1,4 @@
+import {InvitationCard} from './InvitationCard';
 import { useContactName } from "./contacts/ContactSync";
 import { debugEventImage } from "../api/client";
 import React, { useState, useEffect } from "react";
@@ -34,24 +35,28 @@ export function time(v: string) {
         hour12: true,
       });
 }
+export type EventTab="Accepted"|"Pending"|"Declined";
+export function tabEvents(events:EventItem[],uid:string,tab:EventTab){return events.filter(e=>e.eventType!=="ME_TIME"&&e.eventStatus!=="DELETED"&&(e.ownerId===uid?tab==="Accepted":tab==="Accepted"?e.myInvitationStatus==="ACCEPTED":tab==="Declined"?e.myInvitationStatus==="DECLINED":["PENDING","TENTATIVE"].includes(e.myInvitationStatus||""))).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime)||a.id.localeCompare(b.id));}
 export function EventList({
   events,
   open,
   home,
   profile,
   meTime = false,
+  eventTab = "Accepted", setEventTab,
 }: {
   events: EventItem[];
   open: (e: EventItem) => void;
   home: boolean;
   profile: Person;
   meTime?: boolean;
+  eventTab?: EventTab; setEventTab?: (t:EventTab)=>void;
 }) {
   const [filter, setFilter] = useState("Upcoming");
   const upcoming = events.filter(
     (e) => Date.parse(e.endTime) >= Date.now() && e.eventStatus !== "CANCELLED"
   );
-  const list = home
+  const list = !home&&!meTime ? tabEvents(events,profile.userId,eventTab) : home
     ? upcoming
     : events
         .slice()
@@ -99,7 +104,7 @@ export function EventList({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8 }}
           >
-            {[
+            {!meTime ? (["Accepted","Pending","Declined"] as EventTab[]).map(t=><Pressable key={t} onPress={()=>setEventTab?.(t)} style={{padding:10,borderRadius:18,backgroundColor:eventTab===t?C.navy:"white"}}><Text style={{color:eventTab===t?"white":C.navy}}>{t} ({tabEvents(events,profile.userId,t).length})</Text></Pressable>) : [
               "Upcoming",
               "Past",
               "Created by me",
@@ -175,23 +180,28 @@ export function Detail({
   edit,
   share,
   sharing,
+  close, next, previous, counter, nextEvent, previousEvent,
 }: {
   event: EventItem;
   members: Person[];
   profile: Person;
-  rsvp: (s: string) => void;
+  rsvp: (s: string) => Promise<void>;
   chat: () => void;
   guests: () => void;
   busy: boolean;
   edit?: () => void;
   share?: () => void;
   sharing?: boolean;
+  close?:()=>void; next?:()=>Promise<void>; previous?:()=>Promise<void>; counter?:string; nextEvent?:EventItem; previousEvent?:EventItem;
 }) {
   useEffect(() => {
     debugEventImage(e.id);
   }, [e.id]);
   const [modal, setModal] = useState<"image" | null>(null);
   const mine = members.find((m) => m.userId === profile.userId);
+  const pending=!!mine&&['PENDING','TENTATIVE','ACCEPTED','DECLINED'].includes(mine.status||'')&&e.ownerId!==profile.userId&&(!e.eventStatus||e.eventStatus==='ACTIVE')&&Date.parse(e.endTime)>=Date.now();
+  if(e.eventType!=='ME_TIME')return <InvitationCard key={e.id} title={e.title} description={e.description} location={e.location} startTime={e.startTime} endTime={e.endTime} image={e.imageUrl?imageSource(e.imageUrl):undefined} onClose={close} guests={guests} chat={mine?.status==='DECLINED'?undefined:chat} edit={edit} share={sharing?undefined:share} busy={busy} status={e.eventStatus==='CANCELLED'?'Cancelled':mine?.status} onLeft={pending&&mine?.status!=='DECLINED'?()=>rsvp('DECLINED'):undefined} onRight={pending&&mine?.status!=='ACCEPTED'?()=>rsvp('ACCEPTED'):undefined} onUp={next} onDown={previous} counter={counter} nextCard={nextEvent?{...nextEvent,image:nextEvent.imageUrl?imageSource(nextEvent.imageUrl):undefined}:undefined} previousCard={previousEvent?{...previousEvent,image:previousEvent.imageUrl?imageSource(previousEvent.imageUrl):undefined}:undefined}/>;
+
   return (
     <ScrollView contentContainerStyle={S.content}>
       {e.imageUrl && (
@@ -386,7 +396,8 @@ export function GuestList({
       : m.status === "DECLINED" || m.status === "REJECTED"
       ? "Rejected"
       : "Pending";
-  const rows = members.filter((m) => group(m) === tab);
+  const visibleMembers=members.filter(m=>m.status!=="REMOVED");
+  const rows = visibleMembers.filter((m) => group(m) === tab);
   return (
     <View style={{ flex: 1 }}>
       <View style={[S.row, { padding: 16, backgroundColor: "white" }]}>
@@ -414,7 +425,7 @@ export function GuestList({
             }}
           >
             <Text style={{ fontSize: 12, color: tab === t ? "white" : C.navy }}>
-              {t} ({members.filter((m) => group(m) === t).length})
+              {t} ({visibleMembers.filter((m) => group(m) === t).length})
             </Text>
           </Pressable>
         ))}

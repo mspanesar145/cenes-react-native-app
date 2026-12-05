@@ -1,5 +1,5 @@
-import React, {useMemo, useState} from 'react';
-import {View, Text, ScrollView, KeyboardAvoidingView, Platform, Modal, Pressable, FlatList, StyleSheet} from 'react-native';
+import React, {useMemo, useState, useEffect} from 'react';
+import {View, Text, ScrollView, KeyboardAvoidingView, Platform, Keyboard, Modal, Pressable, FlatList, StyleSheet} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Ionicons} from '@expo/vector-icons';
 import {getLocales} from 'expo-localization';
@@ -19,6 +19,8 @@ export function Login({onLogin}:{onLogin:()=>Promise<void>}) {
   const [country,setCountry]=useState<CountryCode>(initialCountry);
   const [phone,setPhone]=useState(''), [otp,setOtp]=useState(''), [sentTo,setSentTo]=useState(''), [busy,setBusy]=useState(false), [error,setError]=useState('');
   const [open,setOpen]=useState(false), [search,setSearch]=useState('');
+  const [keyboardOpen,setKeyboardOpen]=useState(false);
+  useEffect(()=>{const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboardOpen(true));const hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboardOpen(false));return()=>{show.remove();hide.remove();};},[]);
   const selected=countries.find(c=>c.code===country)!;
   const filtered=useMemo(()=>{const q=search.trim().toLowerCase();return countries.filter(c=>!q||c.name.toLowerCase().includes(q)||c.code.toLowerCase().includes(q)||c.dial.includes(q));},[search]);
   async function submit(){
@@ -37,8 +39,8 @@ export function Login({onLogin}:{onLogin:()=>Promise<void>}) {
     }catch(e){setError(String((e as Error).message));}finally{setBusy(false);}
   }
   return <KeyboardAvoidingView style={S.page} behavior={Platform.OS==='ios'?'padding':undefined}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{...S.content,flexGrow:1,justifyContent:'center'}}>
-      <View style={{alignItems:'center',marginBottom:20}}><Logo size={100}/></View>
+    <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{...S.content,flexGrow:1,justifyContent:keyboardOpen?'flex-start':'center',paddingBottom:32}}>
+      <View style={{alignItems:'center',marginBottom:keyboardOpen?4:20}}><Logo size={keyboardOpen?60:100}/></View>
       <Text style={S.title}>{sentTo?'Verify your number':'Welcome'}</Text>
       <Text style={S.muted}>{sentTo?`Enter the code sent to ${sentTo}.`:'Make time for what matters.'}</Text>
       <Text style={S.body}>Mobile number</Text>
