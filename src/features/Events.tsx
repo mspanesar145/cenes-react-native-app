@@ -36,21 +36,21 @@ export function time(v: string) {
       });
 }
 export type EventTab="Accepted"|"Pending"|"Declined";
-export function tabEvents(events:EventItem[],uid:string,tab:EventTab){return events.filter(e=>e.eventType!=="ME_TIME"&&e.eventStatus!=="DELETED"&&(e.ownerId===uid?tab==="Accepted":tab==="Accepted"?e.myInvitationStatus==="ACCEPTED":tab==="Declined"?e.myInvitationStatus==="DECLINED":["PENDING","TENTATIVE"].includes(e.myInvitationStatus||""))).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime)||a.id.localeCompare(b.id));}
+export function tabEvents(events:EventItem[],uid:string,tab:EventTab){return events.filter(e=>Date.parse(e.endTime)>Date.now()&&e.eventType!=="ME_TIME"&&e.eventStatus!=="DELETED"&&(e.ownerId===uid?tab==="Accepted":tab==="Accepted"?e.myInvitationStatus==="ACCEPTED":tab==="Declined"?e.myInvitationStatus==="DECLINED":["PENDING","TENTATIVE"].includes(e.myInvitationStatus||""))).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime)||a.id.localeCompare(b.id));}
 export function EventList({
   events,
   open,
   home,
   profile,
   meTime = false,
-  eventTab = "Accepted", setEventTab,
+  eventTab = "Accepted", setEventTab, counts,
 }: {
   events: EventItem[];
   open: (e: EventItem) => void;
   home: boolean;
   profile: Person;
   meTime?: boolean;
-  eventTab?: EventTab; setEventTab?: (t:EventTab)=>void;
+  counts?: {accepted:number;pending:number;declined:number}; eventTab?: EventTab; setEventTab?: (t:EventTab)=>void;
 }) {
   const [filter, setFilter] = useState("Upcoming");
   const upcoming = events.filter(
@@ -104,7 +104,7 @@ export function EventList({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8 }}
           >
-            {!meTime ? (["Accepted","Pending","Declined"] as EventTab[]).map(t=><Pressable key={t} onPress={()=>setEventTab?.(t)} style={{padding:10,borderRadius:18,backgroundColor:eventTab===t?C.navy:"white"}}><Text style={{color:eventTab===t?"white":C.navy}}>{t} ({tabEvents(events,profile.userId,t).length})</Text></Pressable>) : [
+            {!meTime ? (["Accepted","Pending","Declined"] as EventTab[]).map(t=><Pressable key={t} onPress={()=>setEventTab?.(t)} style={{padding:10,borderRadius:18,backgroundColor:eventTab===t?C.navy:"white"}}><Text style={{color:eventTab===t?"white":C.navy}}>{t} ({counts?.[t==='Accepted'?'accepted':t==='Pending'?'pending':'declined'] ?? tabEvents(events,profile.userId,t).length})</Text></Pressable>) : [
               "Upcoming",
               "Past",
               "Created by me",
@@ -185,7 +185,7 @@ export function Detail({
   event: EventItem;
   members: Person[];
   profile: Person;
-  rsvp: (s: string) => Promise<void>;
+  rsvp: (s: string) => Promise<void | boolean>;
   chat: () => void;
   guests: () => void;
   busy: boolean;
@@ -200,7 +200,7 @@ export function Detail({
   const [modal, setModal] = useState<"image" | null>(null);
   const mine = members.find((m) => m.userId === profile.userId);
   const pending=!!mine&&['PENDING','TENTATIVE','ACCEPTED','DECLINED'].includes(mine.status||'')&&e.ownerId!==profile.userId&&(!e.eventStatus||e.eventStatus==='ACTIVE')&&Date.parse(e.endTime)>=Date.now();
-  if(e.eventType!=='ME_TIME')return <InvitationCard key={e.id} title={e.title} description={e.description} location={e.location} startTime={e.startTime} endTime={e.endTime} image={e.imageUrl?imageSource(e.imageUrl):undefined} onClose={close} guests={guests} chat={mine?.status==='DECLINED'?undefined:chat} edit={edit} share={sharing?undefined:share} busy={busy} status={e.eventStatus==='CANCELLED'?'Cancelled':mine?.status} onLeft={pending&&mine?.status!=='DECLINED'?()=>rsvp('DECLINED'):undefined} onRight={pending&&mine?.status!=='ACCEPTED'?()=>rsvp('ACCEPTED'):undefined} onUp={next} onDown={previous} counter={counter} nextCard={nextEvent?{...nextEvent,image:nextEvent.imageUrl?imageSource(nextEvent.imageUrl):undefined}:undefined} previousCard={previousEvent?{...previousEvent,image:previousEvent.imageUrl?imageSource(previousEvent.imageUrl):undefined}:undefined}/>;
+  if(e.eventType!=='ME_TIME')return <InvitationCard key={e.id} title={e.title} description={e.description} location={e.location} startTime={e.startTime} endTime={e.endTime} image={e.imageUrl?imageSource(e.imageUrl):undefined} onClose={close} guests={guests} chat={mine?.status==='DECLINED'?undefined:chat} isOwner={e.ownerId===profile.userId} isFromEditMode={false} share={share} sharing={sharing} busy={busy} status={e.eventStatus==='CANCELLED'?'Cancelled':mine?.status} onLeft={e.ownerId===profile.userId?edit:pending&&mine?.status!=='DECLINED'?()=>rsvp('DECLINED'):undefined} onRight={pending&&mine?.status!=='ACCEPTED'?()=>rsvp('ACCEPTED'):undefined} onUp={next} onDown={previous} counter={counter} nextCard={nextEvent?{...nextEvent,image:nextEvent.imageUrl?imageSource(nextEvent.imageUrl):undefined}:undefined} previousCard={previousEvent?{...previousEvent,image:previousEvent.imageUrl?imageSource(previousEvent.imageUrl):undefined}:undefined}/>;
 
   return (
     <ScrollView contentContainerStyle={S.content}>
