@@ -6,7 +6,7 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {Person,imageSource} from '../api/client';
 import {C,S,Tab,gradient} from './ui';
 const SHOW_CALENDAR_SYNC = false;
-const items=[{tab:'Profile',icon:'person-outline',subtitle:'Manage your account'},{tab:'My Contacts',icon:'people-outline',subtitle:'Sync phonebook contacts'},{tab:'Calendar Sync',icon:'calendar-outline',subtitle:'Connect Google Calendar'},{tab:'Notification Settings',icon:'notifications-outline',subtitle:'Manage push notifications'}] as const;
+const items=[{tab:'AI Assistant',icon:'sparkles-outline',subtitle:'Plan and search events'},{tab:'Profile',icon:'person-outline',subtitle:'Manage your account'},{tab:'My Contacts',icon:'people-outline',subtitle:'Sync phonebook contacts'},{tab:'Calendar Sync',icon:'calendar-outline',subtitle:'Connect Google Calendar'},{tab:'Notification Settings',icon:'notifications-outline',subtitle:'Manage push notifications'}] as const;
 export function NavigationOverlay({sheet,close,select,tab,profile,logout,create,contacts,pushSettings,calendarSettings}:{sheet:'menu'|'create'|null;close:()=>void;select:(t:Tab)=>void;tab:Tab;profile:Person;logout:()=>void;contacts:()=>void;pushSettings:()=>void;calendarSettings:()=>void;create:(kind:'NORMAL'|'ME_TIME')=>void}){
  const insets=useSafeAreaInsets();const bottomGap=Math.max(insets.bottom,Platform.OS==='android'?48:0)+12;const {width}=useWindowDimensions();const drawerWidth=Math.min(width*.86,360);const progress=useRef(new Animated.Value(0)).current;const [failed,setFailed]=useState(false);
  useEffect(()=>setFailed(false),[profile.profileImageUrl]);
